@@ -8,16 +8,6 @@
  * beyond memory freeing, so the same scanner.c is compiled into the
  * kernel module and into the user-space test harness (TestScanner).
  *
- * Nothing here treats NUL (0x00) specially: separators and data are
- * byte buffers with explicit lengths, never C strings.
- *
- * Semantics ("field" semantics, like awk -F or cut -d):
- *   - Every separator ends a token, so tokens may be empty.
- *     With separators ":", data "a::b" has tokens "a", "", "b".
- *   - Leading/trailing separators produce empty first/last tokens:
- *     ":a" -> "", "a"      "a:" -> "a", ""
- *   - Zero-length data has no tokens at all.
- *
  * Reading (scanner_read) returns, on each call:
  *   n > 0  the next n bytes (n <= count) of the current token;
  *          further calls continue the same token
