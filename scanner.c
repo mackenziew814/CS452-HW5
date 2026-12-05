@@ -21,8 +21,9 @@
 #include "scanner.h"
 
 void sepset_set(SepSet *set, const char *chars, size_t n) {
+  size_t i;                     /* C89 style: kernels before 5.18 use gnu89 */
   memset(set->is, 0, sizeof(set->is));
-  for (size_t i = 0; i < n; i++)
+  for (i = 0; i < n; i++)
     set->is[(unsigned char)chars[i]] = true;
 }
 
