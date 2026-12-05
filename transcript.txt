@@ -1,0 +1,341 @@
+Script started on 2026-12-05 13:53:10-07:00 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="156" LINES="45"]
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ make kclean uclean
+[?2004lif [ -d /lib/modules/5.11.12-300.fc34.x86_64/build ]; then make -C /lib/modules/5.11.12-300.fc34.x86_64/build M=/home/cs452/CS452-HW5 clean; fi
+make[1]: Entering directory '/usr/src/kernels/5.11.12-300.fc34.x86_64'
+  CLEAN   /home/cs452/CS452-HW5/Module.symvers
+make[1]: Leaving directory '/usr/src/kernels/5.11.12-300.fc34.x86_64'
+rm -f TryScanner KTestDevice try.got try.expected
+rm -f UTestScanner UTestDriver UTryScanner udriver.o ucompat.o uscanner.o passwd.scanned passwd.expected \
+      utry.input utry.got utry.expected
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ make us[Ktest
+[?2004lgcc -g -Wall -Wextra -std=gnu11 -o UTestScanner UTestScanner.c scanner.c
+gcc -g -Wall -Wextra -std=gnu11 -c -o udriver.o udriver.c
+gcc -g -Wall -Wextra -std=gnu11 -c -o ucompat.o ucompat.c
+gcc -g -Wall -Wextra -std=gnu11 -DSCANNER_USE_UFREE -c -o uscanner.o scanner.c
+gcc -g -Wall -Wextra -std=gnu11 -o UTestDriver UTestDriver.c udriver.o ucompat.o uscanner.o -pthread
+gcc -g -Wall -Wextra -std=gnu11 -o UTryScanner UTryScanner.c udriver.o ucompat.o uscanner.o -pthread
+./UTestScanner
+ok   simple tokens
+ok   single token
+ok   consecutive seps
+ok   leading sep
+ok   trailing sep
+ok   only a sep
+ok   empty data
+ok   several seps
+ok   no separators
+ok   passwd-like line
+ok   token longer than count
+ok   token equal to count
+ok   count of 1
+ok   read before any write
+ok   default separators
+ok   end of data repeats
+ok   write restarts the scan
+ok   count 0 returns 0
+ok   count 0 changes nothing
+ok   seek undoes a read
+20/20 tests passed
+./UTestDriver
+
+== table of scanning cases (scancases.h)
+ok   simple tokens
+ok   single token
+ok   consecutive separators
+ok   leading separator
+ok   trailing separator
+ok   only a separator
+ok   only separators
+ok   empty data
+ok   several separators
+ok   duplicate separators
+ok   empty separator set
+ok   lecture: two spaces
+ok   lecture: count 1
+ok   passwd-like line
+ok   token longer than count
+ok   token equal to count
+ok   count 1, two tokens
+ok   count 1, empty token
+ok   count larger than data
+ok   NUL is a separator
+ok   NUL separator, trailing
+ok   NUL in data, not a sep
+ok   NULs only, not a sep
+ok   NUL among separators
+ok   separator after a NUL
+ok   data after a NUL
+ok   NUL split by count
+ok   high-byte separator
+ok   high bytes in data
+ok   table of scanning cases (scancases.h): no leaked allocations
+
+== default separators
+ok   read before any write is end of data
+ok   defaults: space, tab, newline, colon
+ok   defaults: other bytes are not separators
+ok   default separators: no leaked allocations
+
+== ioctl
+ok   ioctl 0: next write sets separators
+ok   ioctl 0: separators persist for later data
+ok   ioctl 0: new separators replace old ones
+ok   ioctl 0: arg is ignored
+ok   ioctl 0: with any arg, then seps, then data
+ok   ioctl 0 twice: only one write is separators
+ok   ioctl 0 mid-scan: data and position are kept
+ok   unknown ioctl request is rejected
+       (logged: "ioctl: unknown request 1 (only 0 is supported)")
+ok   unknown ioctl request changes nothing
+ok   ioctl 0 then empty write: no separators
+ok   ioctl: no leaked allocations
+
+== write
+ok   write returns count
+ok   zero-length write returns 0
+ok   zero-length write: no tokens
+ok   write restarts the scan, even mid-token
+ok   write too large is rejected
+       (logged: "write: 1048577 bytes is too large (limit is 1048576)")
+ok   write with a bad buffer is rejected
+       (logged: "write: bad buffer address")
+ok   write when out of memory is rejected
+       (logged: "write: out of memory for 4 bytes")
+ok   write whose copy fails is rejected
+       (logged: "write: bad buffer address")
+ok   failed writes leave the old data
+ok   failed write keeps a pending ioctl 0
+ok   largest allowed write succeeds
+ok   largest write: whole token in one read
+ok   largest write: bytes intact
+ok   largest write: then end of token
+ok   largest write: then end of data
+ok   write: no leaked allocations
+
+== read
+ok   read with count 0 returns 0
+ok   read with count 0 changes nothing
+ok   end of data repeats
+ok   read into a bad buffer is rejected
+       (logged: "read: bad buffer address")
+ok   failed read loses nothing
+ok   read whose copy fails is rejected
+       (logged: "read: bad buffer address")
+ok   failed read mid-token resumes correctly
+ok   bad buffer is fine when nothing is copied (end of token)
+ok   bad buffer is fine when nothing is copied (end of data)
+ok   read: no leaked allocations
+
+== multiple instances
+ok   two instances interleaved, different separators
+ok   ioctl on one instance does not affect another
+ok   new instance gets the defaults, not changed seps
+ok   releasing one instance leaves the others working
+ok   200 instances open at once keep their own data
+ok   200 instances: two allocations each while open
+ok   multiple instances: no leaked allocations
+
+== open failure
+ok   open when out of memory is rejected
+       (logged: "open: out of memory for a scanner instance")
+ok   failed open allocates nothing
+ok   open failure: no leaked allocations
+
+== threads sharing one instance
+ok   8 threads sharing one instance: every byte read once
+ok   8 threads sharing one instance: every token ended once
+ok   8 threads sharing one instance: no separators or errors
+ok   threads sharing one instance: no leaked allocations
+
+== threads with their own instances
+ok   8 threads, 300 instances each, run concurrently
+ok   threads with their own instances: no leaked allocations
+
+== fault-injection sweeps
+ok   allocation failure at each step: no leaks
+ok   copy failure at each step: no leaks
+ok   fault-injection sweeps: no leaked allocations
+
+== open/close churn
+ok   5000 open/write/read/release cycles: no leaks
+ok   open/close churn: no leaked allocations
+ok   everything freed at exit
+
+93/93 tests passed
+./UTestScanner -t </etc/passwd >passwd.scanned
+tr ':' '\n' </etc/passwd >passwd.expected
+cmp passwd.scanned passwd.expected && echo "engine passwd: ok"
+engine passwd: ok
+rm -f passwd.scanned passwd.expected
+make --no-print-directory utry
+{ cat /etc/passwd; \
+  printf 'a::b\n:lead\ntrail:\n:::\nx\n'; \
+  printf 'long:%0250d:end\n' 0; } >utry.input
+utry: /etc/passwd, max 100: ok
+utry: /etc/passwd, max 7: ok
+utry: /etc/passwd, max 1: ok
+utry: utry.input, max 100: ok
+utry: utry.input, max 7: ok
+utry: utry.input, max 1: ok
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ make
+[?2004lmake -C /lib/modules/5.11.12-300.fc34.x86_64/build M=/home/cs452/CS452-HW5 modules
+make[1]: Entering directory '/usr/src/kernels/5.11.12-300.fc34.x86_64'
+  CC [M]  /home/cs452/CS452-HW5/ScannerDriver.o
+  CC [M]  /home/cs452/CS452-HW5/scanner.o
+  LD [M]  /home/cs452/CS452-HW5/ScannerMod.o
+  MODPOST /home/cs452/CS452-HW5/Module.symvers
+  CC [M]  /home/cs452/CS452-HW5/ScannerMod.mod.o
+  LD [M]  /home/cs452/CS452-HW5/ScannerMod.ko
+  BTF [M] /home/cs452/CS452-HW5/ScannerMod.ko
+Skipping BTF generation for /home/cs452/CS452-HW5/ScannerMod.ko due to unavailability of vmlinux
+make[1]: Leaving directory '/usr/src/kernels/5.11.12-300.fc34.x86_64'
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ make install
+[?2004lmake -C /lib/modules/5.11.12-300.fc34.x86_64/build M=/home/cs452/CS452-HW5 modules
+make[1]: Entering directory '/usr/src/kernels/5.11.12-300.fc34.x86_64'
+make[1]: Leaving directory '/usr/src/kernels/5.11.12-300.fc34.x86_64'
+sudo rmmod ScannerMod.ko || true
+[sudo] password for cs452: 
+rmmod: ERROR: Module ScannerMod is not currently loaded
+sudo insmod ScannerMod.ko
+sudo rm -f /dev/Scanner || true
+sudo mknod -m a+rw /dev/Scanner c $(./getmaj Scanner) 0
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ make try
+[?2004lgcc -o TryScanner TryScanner.c -Wall -g
+{ cat /etc/passwd; \
+  printf 'a::b\n:lead\ntrail:\n:::\nx\n'; \
+  printf 'long:%0250d:end\n' 0; } >utry.input
+try: /etc/passwd: ok
+try: utry.input: ok
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ make ktest
+[?2004lgcc -g -Wall -Wextra -std=gnu11 -o KTestDevice KTestDevice.c -pthread
+./KTestDevice
+
+== table of scanning cases (scancases.h)
+ok   simple tokens
+ok   single token
+ok   consecutive separators
+ok   leading separator
+ok   trailing separator
+ok   only a separator
+ok   only separators
+ok   empty data
+ok   several separators
+ok   duplicate separators
+ok   empty separator set
+ok   lecture: two spaces
+ok   lecture: count 1
+ok   passwd-like line
+ok   token longer than count
+ok   token equal to count
+ok   count 1, two tokens
+ok   count 1, empty token
+ok   count larger than data
+ok   NUL is a separator
+ok   NUL separator, trailing
+ok   NUL in data, not a sep
+ok   NULs only, not a sep
+ok   NUL among separators
+ok   separator after a NUL
+ok   data after a NUL
+ok   NUL split by count
+ok   high-byte separator
+ok   high bytes in data
+
+== default separators
+ok   read before any write is end of data
+ok   defaults: space, tab, newline, colon
+ok   defaults: other bytes are not separators
+
+== ioctl
+ok   ioctl 0: next write sets separators
+ok   ioctl 0: separators persist for later data
+ok   ioctl 0: new separators replace old ones
+ok   ioctl 0: arg is ignored
+ok   ioctl 0: with any arg, then seps, then data
+ok   ioctl 0 twice: only one write is separators
+ok   ioctl 0 mid-scan: data and position are kept
+ok   unknown ioctl request is rejected (ENOTTY)
+ok   unknown ioctl request changes nothing
+ok   ioctl 0 then empty write: no separators
+
+== write
+ok   write returns count
+ok   zero-length write returns 0
+ok   zero-length write: no tokens
+ok   write restarts the scan, even mid-token
+ok   write too large is rejected (EFBIG)
+ok   write with a bad buffer is rejected (EFAULT)
+ok   failed writes leave the old data
+ok   failed write keeps a pending ioctl 0
+ok   largest allowed write succeeds
+ok   largest write: whole token in one read
+ok   largest write: bytes intact
+ok   largest write: then end of token
+ok   largest write: then end of data (EPERM)
+
+== read
+ok   read with count 0 returns 0
+ok   read with count 0 changes nothing
+ok   end of data repeats
+ok   read into a bad buffer is rejected (EFAULT)
+ok   failed read loses nothing
+ok   read into a bad buffer mid-token (EFAULT)
+ok   failed read mid-token resumes correctly
+ok   bad buffer is fine when nothing is copied (end of token)
+ok   bad buffer is fine when nothing is copied (end of data)
+
+== multiple instances
+ok   two instances interleaved, different separators
+ok   ioctl on one instance does not affect another
+ok   new instance gets the defaults, not changed seps
+ok   closing one instance leaves the others working
+ok   200 instances open at once keep their own data
+
+== fork
+ok   fork: child continues the parent's scan
+ok   fork: parent continues after the child
+
+== threads sharing one instance
+ok   8 threads sharing one instance: every byte read once
+ok   8 threads sharing one instance: every token ended once
+ok   8 threads sharing one instance: no separators or errors
+
+== threads with their own instances
+ok   8 threads, 300 instances each, run concurrently
+
+== kernel memory
+       (Slab: 107700 kB before, 107644 kB after, -56 kB)
+ok   20000 sessions: kernel slab memory does not grow
+
+76/76 tests passed
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ [7mdmesg | grep Scanner | tail -20[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Cdmesg | grep Scanner | tail -20
+[?2004l[ 8292.540907] Scanner: ioctl: unknown request 7 (only 0 is supported)
+[ 8292.540920] Scanner: read: bad buffer address
+[ 8292.540922] Scanner: write: bad buffer address
+[ 8292.540971] Scanner: ioctl: unknown request 7 (only 0 is supported)
+[ 8292.540984] Scanner: read: bad buffer address
+[ 8292.540986] Scanner: write: bad buffer address
+[ 8292.540994] Scanner: ioctl: unknown request 7 (only 0 is supported)
+[ 8292.541004] Scanner: read: bad buffer address
+[ 8292.541008] Scanner: write: bad buffer address
+[ 8292.541013] Scanner: ioctl: unknown request 7 (only 0 is supported)
+[ 8292.541024] Scanner: read: bad buffer address
+[ 8292.541026] Scanner: write: bad buffer address
+[ 8292.541031] Scanner: ioctl: unknown request 7 (only 0 is supported)
+[ 8292.541042] Scanner: read: bad buffer address
+[ 8292.541044] Scanner: write: bad buffer address
+[ 8292.541049] Scanner: ioctl: unknown request 7 (only 0 is supported)
+[ 8292.541060] Scanner: read: bad buffer address
+[ 8292.541072] Scanner: write: bad buffer address
+[ 8292.541077] Scanner: ioctl: unknown request 7 (only 0 is supported)
+[ 8292.541095] Scanner: ioctl: unknown request 7 (only 0 is supported)
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ make uninstall
+[?2004lsudo rmmod ScannerMod.ko || true
+sudo rm -f /dev/Scanner || true
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ [7mdmesg | grep Scanner | tail -2[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Cdmesg | grep Scanner | tail -2
+[?2004l[ 8292.541095] Scanner: ioctl: unknown request 7 (only 0 is supported)
+[ 8331.638539] Scanner: exit
+]0;cs452@qemu:~/CS452-HW5[?2004h[cs452@qemu CS452-HW5]$ exit
+[?2004lexit
+
+Script done on 2026-12-05 13:55:17-07:00 [COMMAND_EXIT_CODE="0"]
