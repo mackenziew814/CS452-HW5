@@ -15,3 +15,5 @@ This project is different from any others I have done so far. I've never worked 
 ## Known Issues
 There are no known issues with this project. 
 
+Note: Writes larger than 1 MiB are rejected with EFBIG, writing empty data produces no tokens, and at the end of the data read() returns -1 with errno set to EPERM. These are intentional design choices.
+
