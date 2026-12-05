@@ -121,38 +121,51 @@ static void render(Str *b, const char *buf, ssize_t n) {
     str_printf(b, "<E%zd>", n);
 }
 
+/*
+ * The transcript buffers scan_all and scan_n reuse between calls.
+ * Their results stay valid until the next call; main frees them at
+ * the end, so valgrind sees nothing left behind.
+ */
+static Str scan_all_out, scan_n_out;
+
+static void free_transcripts(void) {
+  free(scan_all_out.s);
+  free(scan_n_out.s);
+  scan_all_out = scan_n_out = (Str){0};
+}
+
 /* Read until end of data (or an error, or a safety limit). */
 static char *scan_all(UFile *f, size_t count) {
-  static Str out;
+  Str *out = &scan_all_out;
   char *buf = malloc(count ? count : 1);
   if (!buf) {
     perror("malloc");
     exit(2);
   }
-  out.len = 0;
-  str_add(&out, "", 0);
+  out->len = 0;
+  str_add(out, "", 0);
   for (int i = 0; i < 10000; i++) {
     ssize_t n = u_read(f, buf, count);
-    render(&out, buf, n);
+    render(out, buf, n);
     if (n < 0) {
       free(buf);
-      return out.s;
+      return out->s;
     }
   }
   free(buf);
-  str_add(&out, "...(no end of data)", 19);
-  return out.s;
+  str_add(out, "...(no end of data)", 19);
+  return out->s;
 }
 
 /* Read just n results (not necessarily to end of data). */
 static char *scan_n(UFile *f, size_t count, int n) {
-  static Str out;
+  Str *out = &scan_n_out;
   char buf[256];
-  out.len = 0;
-  str_add(&out, "", 0);
+  out->len = 0;
+  str_add(out, "", 0);
   for (int i = 0; i < n; i++)
-    render(&out, buf, u_read(f, buf, count));
-  return out.s;
+    render(out, buf, u_read(f, buf, count));
+  return out->s;
 }
 
 /* ---------- helpers that act like a client process ---------- */
@@ -601,6 +614,7 @@ int main(int argc, char *argv[]) {
 
   u_exit();
   expect_long("everything freed at exit", u_outstanding(), 0);
+  free_transcripts();
   printf("\n%d/%d tests passed\n", tests - failures, tests);
   return failures ? 1 : 0;
 }
