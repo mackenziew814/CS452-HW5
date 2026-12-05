@@ -20,6 +20,9 @@
  *   ENOTTY  unknown ioctl        EFBIG   write larger than 1 MiB
  *
  * NUL (0x00) is an ordinary byte in both separators and data.
+ *
+ * Error messages caused by a process's calls use printk_ratelimited,
+ * so a misbehaving process cannot flood the kernel log.
  */
 
 #include <linux/module.h>
@@ -62,8 +65,8 @@ static Device device;
 static int drv_open(struct inode *inode, struct file *filp) {
   File *file = kmalloc(sizeof(*file), GFP_KERNEL);
   if (!file) {
-    printk(KERN_ERR "%s: open: out of memory for a scanner instance\n",
-           DEVNAME);
+    printk_ratelimited(KERN_ERR "%s: open: out of memory for a scanner "
+                       "instance\n", DEVNAME);
     return -ENOMEM;
   }
   mutex_init(&file->lock);
@@ -85,8 +88,9 @@ static long drv_ioctl(struct file *filp,
                       unsigned long arg) {
   File *file = filp->private_data;
   if (cmd != SCANNER_IOCTL_SEPS) {
-    printk(KERN_ERR "%s: ioctl: unknown request %u (only %d is supported)\n",
-           DEVNAME, cmd, SCANNER_IOCTL_SEPS);
+    printk_ratelimited(KERN_ERR "%s: ioctl: unknown request %u "
+                       "(only %d is supported)\n",
+                       DEVNAME, cmd, SCANNER_IOCTL_SEPS);
     return -ENOTTY;
   }
   mutex_lock(&file->lock);
@@ -102,19 +106,21 @@ static ssize_t drv_write(struct file *filp,
   File *file = filp->private_data;
   char *copy = NULL;            /* stays NULL for a zero-length write */
   if (count > SCANNER_MAX_WRITE) {
-    printk(KERN_ERR "%s: write: %zu bytes is too large (limit is %zu)\n",
-           DEVNAME, count, SCANNER_MAX_WRITE);
+    printk_ratelimited(KERN_ERR "%s: write: %zu bytes is too large "
+                       "(limit is %zu)\n",
+                       DEVNAME, count, SCANNER_MAX_WRITE);
     return -EFBIG;
   }
   if (count > 0) {
     copy = kmalloc(count, GFP_KERNEL);
     if (!copy) {
-      printk(KERN_ERR "%s: write: out of memory for %zu bytes\n",
-             DEVNAME, count);
+      printk_ratelimited(KERN_ERR "%s: write: out of memory for %zu bytes\n",
+                         DEVNAME, count);
       return -ENOMEM;
     }
     if (copy_from_user(copy, buf, count)) {
-      printk(KERN_ERR "%s: write: bad buffer address\n", DEVNAME);
+      printk_ratelimited(KERN_ERR "%s: write: bad buffer address\n",
+                         DEVNAME);
       kfree(copy);
       return -EFAULT;           /* instance is unchanged */
     }
@@ -139,7 +145,7 @@ static ssize_t drv_read(struct file *filp,
   if (n > 0 && copy_to_user(buf, chunk, (size_t)n)) {
     scanner_seek(&file->scanner, at);  /* undo, so nothing is lost */
     mutex_unlock(&file->lock);
-    printk(KERN_ERR "%s: read: bad buffer address\n", DEVNAME);
+    printk_ratelimited(KERN_ERR "%s: read: bad buffer address\n", DEVNAME);
     return -EFAULT;
   }
   mutex_unlock(&file->lock);
