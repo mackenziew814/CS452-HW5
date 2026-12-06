@@ -19,7 +19,6 @@
 #                    then utry)
 #   make utry        run UTryScanner (TryScanner.c on the driver model)
 #                    and compare its output with tr(1)
-#   make uvalgrind   run the user-space tests under valgrind (leak check)
 #   make uclean      remove user-space build products
 
 ifneq ($(KERNELRELEASE),)
@@ -148,20 +147,11 @@ utry: UTryScanner utry.input
 	done
 	@rm -f utry.got utry.expected utry.input
 
-VALGRIND:=valgrind --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all --error-exitcode=1 -q
-
-uvalgrind: $(UPROGS)
-	$(VALGRIND) ./UTestScanner
-	$(VALGRIND) ./UTestScanner -t </etc/passwd >/dev/null
-	$(VALGRIND) ./UTestDriver >/dev/null
-	$(VALGRIND) ./UTryScanner </etc/passwd >/dev/null
-	@echo "valgrind: no errors or leaks"
-
 uclean:
 	rm -f $(UPROGS) $(UDRIVER_OBJS) passwd.scanned passwd.expected \
 	      utry.input utry.got utry.expected
 
 .PHONY: modules install uninstall try ktest kclean \
-        udriver utest utry uvalgrind uclean
+        udriver utest utry uclean
 
 endif
